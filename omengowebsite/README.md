@@ -1,12 +1,14 @@
 # Omengo — landing pages
 
 Sitio de Omengo (asistente de WhatsApp con IA, a medida por tipo de
-negocio). Estático, hecho con [Astro](https://astro.build), sin backend ni
-base de datos. Multi página: cada rubro tiene su propia landing con su
-propia URL.
+negocio). Estático, hecho con [Astro](https://astro.build). Multi página:
+cada rubro tiene su propia landing con su propia URL.
 
 - **Restaurantes** → `/`
 - **Clínicas y centros de salud** → `/clinicas/`
+- **Términos y condiciones** → `/terminos/` (para clientes; noindex). Es
+  la única parte con backend: una Netlify Function que registra la
+  aceptación. Ver "Términos y condiciones" más abajo.
 
 ## Cómo correrlo
 
@@ -16,6 +18,7 @@ npm run dev       # servidor de desarrollo con recarga en caliente
 npm run build     # genera dist/ listo para deployar
 npm run preview   # sirve dist/ localmente, para probar el build final
 npm run lint      # oxlint
+npm test          # tests de la aceptación de términos (netlify/lib/)
 ```
 
 En `npm run dev`, la de restaurantes está en `http://localhost:4321/` y la
@@ -40,6 +43,14 @@ src/
                                   por props (content={...}) — no tienen texto de un rubro
                                   específico escrito adentro, por eso los usan las dos landings.
   styles/                      ← variables, reset y estilos globales
+  pages/terminos/index.astro   ← términos y condiciones + formulario ("/terminos/")
+  content/terminos.js          ← <head>, resumen y textos del formulario de /terminos/
+  terminos/v2.js               ← texto de los términos, un archivo por versión (NO editar uno publicado)
+  terminos/index.js            ← qué versión está vigente + hash SHA-256
+netlify/
+  functions/aceptar-terminos.mjs ← POST /api/aceptar-terminos (conecta con Blobs y env vars)
+  lib/                           ← validación, mails y registro, con sus tests
+netlify.toml                   ← carpeta de funciones y headers de /terminos/
 public/
   robots.txt, sitemap.xml, llms.txt, favicon.png, logo-omengo.png, whatsapp-icon.png,
   og-image.png, og-image-clinicas.png
@@ -104,14 +115,89 @@ o se suma una vertical, hay que regenerarlas (o pedímelo). Ojo: WhatsApp
 y Facebook cachean la vista previa; para forzar que la actualicen se
 puede usar el [Sharing Debugger de Facebook](https://developers.facebook.com/tools/debug/).
 
-## Deploy (Vercel / Netlify)
+## Deploy (Netlify)
 
+- **Base directory:** `omengowebsite`
 - **Build command:** `npm run build`
-- **Output / publish directory:** `dist`
-- No hace falta configurar nada más — no hay variables de entorno
-  obligatorias ni backend. Ambas páginas (`/` y `/clinicas/`) quedan
-  serviditas automáticamente por ser archivos estáticos reales dentro de
-  `dist/`.
+- **Publish directory:** `dist`
+- Las landings son archivos estáticos dentro de `dist/`. La función de
+  `/terminos/` (Netlify Functions + Netlify Blobs) es lo único que no es
+  estático y necesita las variables de entorno de la sección siguiente.
+  Por eso el sitio ya no se puede mover a Vercel tal cual.
+
+## Términos y condiciones (`/terminos/`)
+
+Una sola página pública, igual para todos los clientes, sin login. El
+cliente lee el resumen y los términos, completa nombre y apellido, DNI o
+CUIT, nombre del local y mail, marca el casillero y acepta.
+
+**Qué pasa al aceptar** (`netlify/lib/aceptacion.mjs`):
+
+1. Se valida todo en el servidor. Además, como antispam, hay un campo
+   trampa invisible, un tiempo mínimo en la página y un límite de 5 envíos
+   por minuto por IP (`rateLimit` de Netlify).
+2. Se guarda un registro en Netlify Blobs, store `aceptaciones-terminos`,
+   con los datos, la fecha y hora del servidor (UTC y Argentina), la IP, el
+   user agent, la versión y el SHA-256 del texto. Cada aceptación es un
+   registro nuevo (`onlyIfNew`): nunca se edita ni se pisa otro.
+3. Se mandan dos mails por Resend, uno al cliente y otro a Omengo. Los dos
+   llevan los datos, la versión, el hash, los términos completos y el DNI
+   del titular (que sale de la variable de entorno: nunca está en la página
+   ni en el repo).
+4. Si falla algún mail, el registro ya quedó guardado igual. Queda un
+   aviso en el store `avisos-mail` y una línea en el log de la función. Si
+   lo que falló es el mail al cliente, el mail a Omengo llega con ⚠️ en el
+   asunto para que se lo manden a mano.
+
+Los logs nunca llevan datos personales: solo el id del registro y códigos
+de error.
+
+**Variables de entorno** (Netlify → Project configuration → Environment
+variables; marcar las dos primeras como "secret"):
+
+| Variable           | Qué es                                                        |
+| ------------------ | ------------------------------------------------------------- |
+| `RESEND_API_KEY`   | API key de Resend (permiso "Sending access")                  |
+| `DNI_PROPIETARIO`  | DNI del titular, va solo en los mails                         |
+| `MAIL_FROM`        | Remitente, p. ej. `Omengo <terminos@omengo.com.ar>` (dominio verificado en Resend) |
+| `MAIL_PROPIETARIO` | Mail donde llega cada aceptación                              |
+
+**Consultar registros y avisos.** Son privados: solo los ve quien tenga
+acceso al proyecto en Netlify.
+
+- En el panel: Project → Blobs → `aceptaciones-terminos` / `avisos-mail`.
+- Con la CLI, dentro de `omengowebsite/` y con el sitio vinculado
+  (`npx netlify-cli link`):
+  ```bash
+  npx netlify-cli blobs:list aceptaciones-terminos
+  npx netlify-cli blobs:get aceptaciones-terminos <clave>
+  npx netlify-cli blobs:list avisos-mail
+  ```
+  Las claves empiezan con la fecha UTC, así que el listado sale en orden.
+
+Conviene mirar `avisos-mail` de vez en cuando: si tiene algo, hay un
+cliente al que no le llegó la constancia o un aviso que no te llegó a vos.
+
+**Publicar una versión nueva de los términos:** crear
+`src/terminos/v3.js` copiando la forma de `v2.js`, sumarlo a `VERSIONES`
+en `src/terminos/index.js` y cambiar `VERSION_VIGENTE`. **Nunca** editar
+un archivo de versión ya publicado: los registros guardan el hash de ese
+texto exacto. Si alguien tenía la página abierta con la versión vieja, el
+servidor rechaza el envío y le pide recargar.
+
+**Probar en local:**
+
+```bash
+npm test                                   # lógica del servidor, sin red
+npm run build
+npx netlify-cli dev --dir dist --port 8888 # página + función + Blobs locales
+```
+
+Con `netlify dev` los Blobs se guardan en `.netlify/blobs-serve/` (está en
+`.gitignore`). Las variables de entorno van en un `.env` (también en el
+`.gitignore`). Con `RESEND_API_KEY` vacía o inválida se puede ver el caso
+"falla el mail". No se usa `npm run dev` porque `astro dev` no levanta la
+función.
 
 ## Por qué Astro
 

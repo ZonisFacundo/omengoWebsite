@@ -1,0 +1,9 @@
+---
+// Términos y condiciones + formulario de aceptación ("/terminos/").
+// La versión que se muestra es la vigente de src/terminos/index.js.
+import TermsPage from '../../components/TermsPage.astro'
+import { terminosContent } from '../../content/terminos'
+import { getTerminosVigentes } from '../../terminos/index.js'
+---
+
+<TermsPage content={terminosContent} terminos={getTerminosVigentes()} />

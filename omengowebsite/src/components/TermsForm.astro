@@ -1,0 +1,182 @@
+---
+// Formulario de aceptación de los términos. Manda los datos a la Netlify
+// Function /api/aceptar-terminos (netlify/functions/aceptar-terminos.mjs),
+// que es la que valida de verdad: lo de acá es solo para guiar.
+import './TermsForm.css'
+
+const { content, terminos } = Astro.props
+
+const CAMPOS = [
+  { name: 'nombreApellido', label: 'Nombre y apellido', autocomplete: 'name', maxlength: 120 },
+  { name: 'documento', label: 'DNI o CUIT', inputmode: 'numeric', maxlength: 20, hint: 'Solo números (puede ir con puntos o guiones).' },
+  { name: 'local', label: 'Nombre del local', autocomplete: 'organization', maxlength: 120 },
+  { name: 'email', label: 'Mail', type: 'email', autocomplete: 'email', maxlength: 254, hint: 'Te mandamos ahí una copia de lo que aceptás.' },
+]
+---
+
+<section class="terms-form" aria-labelledby="aceptacion-titulo">
+  <h2 id="aceptacion-titulo">{content.titulo}</h2>
+
+  <noscript>
+    <p class="terms-form__alert">Para aceptar los términos necesitás tener JavaScript activado en el navegador.</p>
+  </noscript>
+
+  <form data-terms-form novalidate>
+    <input type="hidden" name="version" value={terminos.version} />
+    <input type="hidden" name="sha256" value={terminos.sha256} />
+
+    {
+      CAMPOS.map((campo) => (
+        <div class="terms-form__field">
+          <label for={`campo-${campo.name}`}>{campo.label}</label>
+          <input
+            id={`campo-${campo.name}`}
+            name={campo.name}
+            type={campo.type ?? 'text'}
+            autocomplete={campo.autocomplete}
+            inputmode={campo.inputmode}
+            maxlength={campo.maxlength}
+            required
+            aria-describedby={`${campo.hint ? `ayuda-${campo.name} ` : ''}error-${campo.name}`}
+          />
+          {campo.hint && (
+            <p id={`ayuda-${campo.name}`} class="terms-form__hint">
+              {campo.hint}
+            </p>
+          )}
+          <p id={`error-${campo.name}`} class="terms-form__error" data-error-for={campo.name} />
+        </div>
+      ))
+    }
+
+    {/* Campo trampa: invisible para personas; si un bot lo completa, el envío se descarta. */}
+    <div class="terms-form__trampa" aria-hidden="true">
+      <label for="campo-sitioWeb">Sitio web (dejalo vacío)</label>
+      <input id="campo-sitioWeb" name="sitioWeb" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <div class="terms-form__check">
+      <input id="campo-acepto" name="acepto" type="checkbox" required aria-describedby="error-acepto" />
+      <label for="campo-acepto">{content.casillero}</label>
+    </div>
+    <p id="error-acepto" class="terms-form__error" data-error-for="acepto"></p>
+
+    <p class="terms-form__alert" data-estado role="alert" hidden></p>
+
+    <button type="submit" class="btn btn-primary terms-form__submit" disabled>{content.boton}</button>
+  </form>
+
+  <div class="terms-form__ok" data-confirmacion tabindex="-1" hidden>
+    <h3>¡Listo! Aceptaste los términos</h3>
+    <p data-confirmacion-texto></p>
+    <p data-confirmacion-mail></p>
+    <p class="terms-form__comprobante" data-confirmacion-id></p>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector('[data-terms-form]')
+  const boton = form.querySelector('button[type="submit"]')
+  const estado = form.querySelector('[data-estado]')
+  const confirmacion = document.querySelector('[data-confirmacion]')
+  const textoBoton = boton.textContent
+  const cargadoEn = performance.now()
+
+  const campo = (nombre) => form.elements.namedItem(nombre)
+
+  // Misma regla que el servidor, para habilitar el botón recién cuando
+  // tiene sentido mandar. El servidor igual vuelve a validar todo.
+  function documentoValido(valor) {
+    return /^[\d.\-\s/]+$/.test(valor) && [7, 8, 11].includes(valor.replace(/\D/g, '').length)
+  }
+
+  function completo() {
+    return (
+      campo('nombreApellido').value.trim() !== '' &&
+      documentoValido(campo('documento').value.trim()) &&
+      campo('local').value.trim() !== '' &&
+      campo('email').value.trim() !== '' &&
+      campo('email').validity.valid &&
+      campo('acepto').checked
+    )
+  }
+
+  function actualizarBoton() {
+    boton.disabled = !completo()
+  }
+
+  function limpiarErrores() {
+    form.querySelectorAll('[data-error-for]').forEach((p) => (p.textContent = ''))
+    form.querySelectorAll('[aria-invalid]').forEach((input) => input.removeAttribute('aria-invalid'))
+    estado.hidden = true
+    estado.textContent = ''
+  }
+
+  function mostrarError(mensaje, errores = {}) {
+    for (const [nombre, texto] of Object.entries(errores)) {
+      const p = form.querySelector(`[data-error-for="${nombre}"]`)
+      if (p) p.textContent = texto
+      campo(nombre)?.setAttribute('aria-invalid', 'true')
+    }
+    estado.textContent = mensaje
+    estado.hidden = false
+  }
+
+  form.addEventListener('input', actualizarBoton)
+  form.addEventListener('change', actualizarBoton)
+  actualizarBoton()
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault()
+    if (!completo()) return
+    limpiarErrores()
+    boton.disabled = true
+    boton.textContent = 'Enviando…'
+
+    const cuerpo = {
+      nombreApellido: campo('nombreApellido').value,
+      documento: campo('documento').value,
+      local: campo('local').value,
+      email: campo('email').value,
+      acepto: campo('acepto').checked,
+      version: campo('version').value,
+      sha256: campo('sha256').value,
+      sitioWeb: campo('sitioWeb').value,
+      msEnPagina: Math.round(performance.now() - cargadoEn),
+    }
+
+    let respuesta
+    let json = {}
+    try {
+      respuesta = await fetch('/api/aceptar-terminos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo),
+      })
+      json = await respuesta.json().catch(() => ({}))
+    } catch {
+      respuesta = null
+    }
+
+    if (respuesta?.ok && json.ok) {
+      form.hidden = true
+      confirmacion.querySelector('[data-confirmacion-texto]').textContent = json.id
+        ? `Registramos tu aceptación de los términos ${json.version}. Fecha y hora: ${json.aceptadoEn}.`
+        : 'Registramos tu aceptación.'
+      confirmacion.querySelector('[data-confirmacion-mail]').textContent =
+        json.mailCliente === 'fallido'
+          ? 'No pudimos mandarte la copia por mail. No hace falta que hagas nada: te la vamos a mandar nosotros.'
+          : `Te mandamos una copia a ${cuerpo.email.trim()}. Si no la ves, revisá la carpeta de spam.`
+      confirmacion.querySelector('[data-confirmacion-id]').textContent = json.id ? `N° de comprobante: ${json.id}` : ''
+      confirmacion.hidden = false
+      confirmacion.focus()
+      return
+    }
+
+    boton.textContent = textoBoton
+    actualizarBoton()
+    if (!respuesta) mostrarError('No pudimos conectarnos. Revisá tu conexión y probá de nuevo.')
+    else if (respuesta.status === 429) mostrarError('Hubo demasiados intentos. Esperá un minuto y probá de nuevo.')
+    else mostrarError(json.mensaje || 'Algo salió mal. Probá de nuevo en unos minutos.', json.errores)
+  })
+</script>

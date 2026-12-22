@@ -1,0 +1,68 @@
+---
+// Dibuja el texto de una versión de los términos (src/terminos/vN.js) tal
+// cual está escrito: no agrega ni cambia palabras, solo le da formato
+// según las reglas de ese archivo (líneas, secciones "N. Título" e ítems
+// "- "). Así el hash guardado corresponde a lo que se ve.
+import './TermsText.css'
+import { formatearFechaVersion } from '../terminos/index.js'
+
+const { terminos } = Astro.props
+
+const bloques = terminos.texto.split('\n\n').map((bloque) => bloque.split('\n'))
+const [titulo, ...subtitulo] = bloques[0]
+
+// Agrupa los ítems "- " seguidos en una sola lista.
+function contenido(lineas) {
+  const partes = []
+  for (const linea of lineas) {
+    if (linea.startsWith('- ')) {
+      const ultima = partes.at(-1)
+      if (ultima?.tipo === 'lista') ultima.items.push(linea.slice(2))
+      else partes.push({ tipo: 'lista', items: [linea.slice(2)] })
+    } else {
+      partes.push({ tipo: 'parrafo', texto: linea })
+    }
+  }
+  return partes
+}
+
+const secciones = bloques.slice(1).map((lineas) => {
+  const encabezado = lineas[0].match(/^(\d+)\. (.+)$/)
+  return encabezado
+    ? { numero: encabezado[1], titulo: lineas[0], partes: contenido(lineas.slice(1)) }
+    : { partes: contenido(lineas) }
+})
+---
+
+<article class="terms-text" aria-labelledby="terminos-titulo">
+  <header class="terms-text__header">
+    <h2 id="terminos-titulo">{titulo}</h2>
+    {subtitulo.map((linea) => <p class="terms-text__subtitle">{linea}</p>)}
+    <p class="terms-text__meta">
+      Versión <strong>{terminos.version}</strong> · Vigente desde el {formatearFechaVersion(terminos.fecha)}
+    </p>
+  </header>
+
+  {
+    secciones.map((seccion) => (
+      <section id={seccion.numero ? `punto-${seccion.numero}` : undefined} class="terms-text__section">
+        {seccion.titulo && <h3>{seccion.titulo}</h3>}
+        {seccion.partes.map((parte) =>
+          parte.tipo === 'lista' ? (
+            <ul>
+              {parte.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>{parte.texto}</p>
+          ),
+        )}
+      </section>
+    ))
+  }
+
+  <p class="terms-text__hash">
+    SHA-256 del texto: <code>{terminos.sha256}</code>
+  </p>
+</article>

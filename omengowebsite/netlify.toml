@@ -1,0 +1,19 @@
+# Configuración de Netlify que vive en el repo. El comando de build y la
+# carpeta de publicación siguen en el panel (Base directory:
+# omengowebsite, build: npm run build, publish: dist).
+
+# Función que registra la aceptación de los términos (ver README,
+# "Términos y condiciones").
+[functions]
+  directory = "netlify/functions"
+
+# /terminos/: fuera de los buscadores (además del <meta name="robots">) y
+# sin poder meterla en un iframe de otro sitio (evita que alguien la
+# embeba para hacer aceptar a otro sin que lo vea).
+[[headers]]
+  for = "/terminos/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    Referrer-Policy = "same-origin"

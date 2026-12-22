@@ -7,12 +7,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "node --test \"netlify/**/*.test.mjs\""
   },
   "devDependencies": {
     "oxlint": "^1.81.0"
   },
   "dependencies": {
+    "@netlify/blobs": "^10.7.13",
     "astro": "^7.3.5"
   }
 }

@@ -10,6 +10,11 @@ import '../styles/global.css'
 const { seo } = Astro.props
 const url = `${SITE_URL}${seo.path}`
 const ogImage = `${SITE_URL}${seo.ogImage}`
+// Páginas que no son para buscadores (p. ej. /terminos/): noindex, y sin
+// schema ni GA4 — la de términos junta datos personales y no hace falta
+// medirla.
+const noindex = Boolean(seo.noindex)
+const ga4Id = noindex ? '' : GA4_MEASUREMENT_ID
 
 // Omengo es un proveedor de software/servicio, no un local físico al que
 // el cliente final visita — por eso Organization + Service en vez de
@@ -52,7 +57,7 @@ const serviceSchema = {
 
     <title>{seo.title}</title>
     <meta name="description" content={seo.description} />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
     <link rel="canonical" href={url} />
     <meta name="theme-color" content="#4e2a85" />
 
@@ -90,20 +95,26 @@ const serviceSchema = {
       rel="stylesheet"
     />
 
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(serviceSchema)} />
-
-    {/* Google Analytics 4: se activa solo con completar GA4_MEASUREMENT_ID en src/config/site.js. */}
     {
-      GA4_MEASUREMENT_ID && (
+      !noindex && (
         <>
-          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`} />
+          <script is:inline type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+          <script is:inline type="application/ld+json" set:html={JSON.stringify(serviceSchema)} />
+        </>
+      )
+    }
+
+    {/* Google Analytics 4: se activa solo con completar GA4_MEASUREMENT_ID en src/config/site.js (y no en páginas noindex). */}
+    {
+      ga4Id && (
+        <>
+          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`} />
           <script
             is:inline
             set:html={`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', '${GA4_MEASUREMENT_ID}');`}
+gtag('config', '${ga4Id}');`}
           />
           {/*
             Evento "click_whatsapp": cada clic en un link a wa.me, con el

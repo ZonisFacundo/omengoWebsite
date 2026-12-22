@@ -1,0 +1,43 @@
+---
+// Arma la página /terminos/: resumen, términos completos de la versión
+// vigente y formulario de aceptación. No usa el Header/Footer de las
+// landings a propósito: acá no hay CTAs de venta ni navegación por anclas.
+import Layout from '../layouts/Layout.astro'
+import SkipLink from './SkipLink.astro'
+import Logo from './Logo.astro'
+import TermsSummary from './TermsSummary.astro'
+import TermsText from './TermsText.astro'
+import TermsForm from './TermsForm.astro'
+import { BRAND_NAME } from '../config/site'
+import './TermsPage.css'
+
+const { content, terminos } = Astro.props
+const YEAR = new Date().getFullYear()
+---
+
+<Layout seo={content.seo}>
+  <SkipLink />
+  <header class="terms-page__header">
+    <div class="container terms-page__container">
+      <a href="/" class="terms-page__brand" aria-label="Omengo, ir al inicio">
+        <Logo size={34} />
+      </a>
+    </div>
+  </header>
+
+  <main id="contenido" class="container terms-page__container terms-page__main">
+    <div class="terms-page__intro">
+      <span class="eyebrow">{content.encabezado.eyebrow}</span>
+      <h1>{content.encabezado.titulo}</h1>
+    </div>
+    <TermsSummary content={content.resumen} />
+    <TermsText terminos={terminos} />
+    <TermsForm content={content.formulario} terminos={terminos} />
+  </main>
+
+  <footer class="terms-page__footer">
+    <div class="container terms-page__container">
+      <p>© {YEAR} {BRAND_NAME}. Hecho en Argentina.</p>
+    </div>
+  </footer>
+</Layout>
