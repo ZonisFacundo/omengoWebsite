@@ -40,11 +40,6 @@
   margin-top: var(--space-3);
 }
 
-/* Al saltar desde el resumen, que el título no quede pegado al borde. */
-.terms-text__section {
-  scroll-margin-top: var(--space-3);
-}
-
 .terms-text__section h3 {
   font-size: 1.12rem;
   margin-bottom: var(--space-1);
@@ -72,11 +67,6 @@
   left: 0.2rem;
   color: var(--color-primary-light);
   font-weight: 700;
-}
-
-/* :target = el punto al que se llegó desde el resumen. */
-.terms-text__section:target h3 {
-  color: var(--color-accent-dark);
 }
 
 .terms-text__hash {

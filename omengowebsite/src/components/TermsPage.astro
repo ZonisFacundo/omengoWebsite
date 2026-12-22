@@ -26,15 +26,12 @@ const YEAR = new Date().getFullYear()
   </header>
 
   <main id="contenido" class="container terms-page__container terms-page__main">
-    <div class="terms-page__intro">
-      <span class="eyebrow">{content.encabezado.eyebrow}</span>
-      <h1>{content.encabezado.titulo}</h1>
-      <p>{content.encabezado.bajada}</p>
-    </div>
+    {/* Sin título visible a propósito: la página es solo el formulario. Queda para lectores de pantalla. */}
+    <h1 class="visually-hidden">{content.encabezado.titulo}</h1>
     <TermsForm content={content.formulario} terminos={terminos} />
   </main>
 
-  <TermsDialog resumen={content.resumen} terminos={terminos} cerrar={content.ventana.cerrar} />
+  <TermsDialog terminos={terminos} cerrar={content.ventana.cerrar} />
 
   <footer class="terms-page__footer">
     <div class="container terms-page__container">

@@ -44,7 +44,7 @@ src/
                                   específico escrito adentro, por eso los usan las dos landings.
   styles/                      ← variables, reset y estilos globales
   pages/terminos/index.astro   ← formulario de aceptación + ventana con los términos ("/terminos/")
-  content/terminos.js          ← <head>, textos del formulario y resumen de /terminos/
+  content/terminos.js          ← <head> y textos del formulario de /terminos/
   terminos/v2.js               ← texto de los términos, un archivo por versión (NO editar uno publicado)
   terminos/index.js            ← qué versión está vigente + hash SHA-256
 netlify/
@@ -131,7 +131,7 @@ Una sola página pública, igual para todos los clientes, sin login. El
 cliente completa nombre y apellido, DNI o CUIT, nombre del local y mail,
 marca "Leí y acepto los términos y condiciones" y acepta. Los términos no
 están desplegados en la página: el link del casillero abre una ventana
-(`src/components/TermsDialog.astro`) con el resumen y el texto completo.
+(`src/components/TermsDialog.astro`) con el texto completo.
 Ese texto ya viene en el HTML de la página, así que el hash que se guarda
 es el del texto que el cliente tenía a un toque.
 

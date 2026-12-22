@@ -1,13 +1,12 @@
 ---
-// Ventana (<dialog>) con el resumen y los términos completos. Se abre
+// Ventana (<dialog>) con los términos completos. Se abre
 // desde el link "términos y condiciones" del casillero (cualquier
 // elemento con data-open-terms). El texto ya viene en el HTML de la
 // página: lo que se abre es exactamente el texto cuyo hash se guarda.
 import './TermsDialog.css'
-import TermsSummary from './TermsSummary.astro'
 import TermsText from './TermsText.astro'
 
-const { resumen, terminos, cerrar } = Astro.props
+const { terminos, cerrar } = Astro.props
 ---
 
 <dialog class="terms-dialog" aria-labelledby="terminos-titulo" data-terms-dialog>
@@ -17,7 +16,6 @@ const { resumen, terminos, cerrar } = Astro.props
     </button>
   </div>
   <div class="terms-dialog__body">
-    <TermsSummary content={resumen} />
     <TermsText terminos={terminos} />
   </div>
   <div class="terms-dialog__footer">
@@ -41,13 +39,5 @@ const { resumen, terminos, cerrar } = Astro.props
   // Tocar afuera de la ventana (el fondo oscuro) también la cierra.
   dialogo.addEventListener('click', (evento) => {
     if (evento.target === dialogo) dialogo.close()
-  })
-  // Los links del resumen ("punto 4") bajan dentro de la ventana, sin
-  // tocar la URL de la página.
-  dialogo.querySelectorAll('.terms-summary a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', (evento) => {
-      evento.preventDefault()
-      dialogo.querySelector(link.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
   })
 </script>
