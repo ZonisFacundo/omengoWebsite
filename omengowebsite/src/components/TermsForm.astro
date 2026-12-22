@@ -83,10 +83,7 @@ const CAMPOS = [
   </form>
 
   <div class="terms-form__ok" data-confirmacion tabindex="-1" hidden>
-    <h3>¡Listo! Aceptaste los términos</h3>
-    <p data-confirmacion-texto></p>
-    <p data-confirmacion-mail></p>
-    <p class="terms-form__comprobante" data-confirmacion-id></p>
+    <p>¡Listo!</p>
   </div>
 </section>
 
@@ -175,15 +172,9 @@ const CAMPOS = [
     }
 
     if (respuesta?.ok && json.ok) {
+      // Confirmación simple a propósito. Si el mail al cliente falló, el
+      // aviso te llega a vos (ver netlify/lib/aceptacion.mjs).
       form.hidden = true
-      confirmacion.querySelector('[data-confirmacion-texto]').textContent = json.id
-        ? `Registramos tu aceptación de los términos ${json.version}. Fecha y hora: ${json.aceptadoEn}.`
-        : 'Registramos tu aceptación.'
-      confirmacion.querySelector('[data-confirmacion-mail]').textContent =
-        json.mailCliente === 'fallido'
-          ? 'No pudimos mandarte la copia por mail. No hace falta que hagas nada: te la vamos a mandar nosotros.'
-          : `Te mandamos una copia a ${cuerpo.email.trim()}. Si no la ves, revisá la carpeta de spam.`
-      confirmacion.querySelector('[data-confirmacion-id]').textContent = json.id ? `N° de comprobante: ${json.id}` : ''
       confirmacion.hidden = false
       confirmacion.focus()
       return

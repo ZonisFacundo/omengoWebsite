@@ -78,7 +78,7 @@ function filasComunes(registro, prestador) {
 export function armarMailCliente(registro, terminos, config) {
   const { texto, html } = cuerpo({
     saludo: `Hola, ${registro.persona.nombreApellido}:`,
-    intro: `Esta es la constancia de que aceptaste los términos y condiciones del servicio de bot de WhatsApp de Omengo para ${registro.persona.local}. Guardala: es tu copia de lo que aceptaste.`,
+    intro: `Esta es la constancia de que aceptaste los términos y condiciones del servicio de bot de WhatsApp de Omengo para ${registro.persona.local}.`,
     filas: filasComunes(registro, config.prestador),
     terminos,
   })

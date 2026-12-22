@@ -45,3 +45,15 @@
     padding-bottom: var(--space-3);
   }
 }
+
+/* La página es corta (y más después de aceptar): que el pie quede abajo
+   de todo y no flotando a mitad de pantalla. Solo aplica a esta página. */
+body:has(.terms-page__main) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.terms-page__main {
+  flex: 1;
+}
