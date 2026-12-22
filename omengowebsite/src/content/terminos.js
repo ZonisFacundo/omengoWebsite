@@ -16,10 +16,12 @@ export const terminosContent = {
 
   encabezado: {
     eyebrow: 'Bot de WhatsApp de Omengo',
-    titulo: 'Términos y condiciones',
+    titulo: 'Aceptación de términos y condiciones',
+    bajada: 'Completá tus datos y aceptá los términos y condiciones del servicio.',
   },
 
-  // Cada ítem termina con un link al punto de los términos que resume.
+  // Va arriba de los términos, dentro de la ventana que se abre desde el
+  // casillero. Cada ítem termina con un link al punto que resume.
   resumen: {
     titulo: 'Resumen',
     items: [
@@ -38,9 +40,16 @@ export const terminosContent = {
     ],
   },
 
+  // El casillero dice "Leí y acepto los términos y condiciones"; la
+  // segunda parte es el link que abre los términos.
   formulario: {
-    titulo: 'Aceptación',
-    casillero: 'Leí y acepto los términos y condiciones',
+    titulo: 'Formulario de aceptación',
+    casilleroAntes: 'Leí y acepto los',
+    casilleroLink: 'términos y condiciones',
     boton: 'Aceptar',
+  },
+
+  ventana: {
+    cerrar: 'Cerrar',
   },
 }

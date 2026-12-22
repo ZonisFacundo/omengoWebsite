@@ -43,8 +43,8 @@ src/
                                   por props (content={...}) — no tienen texto de un rubro
                                   específico escrito adentro, por eso los usan las dos landings.
   styles/                      ← variables, reset y estilos globales
-  pages/terminos/index.astro   ← términos y condiciones + formulario ("/terminos/")
-  content/terminos.js          ← <head>, resumen y textos del formulario de /terminos/
+  pages/terminos/index.astro   ← formulario de aceptación + ventana con los términos ("/terminos/")
+  content/terminos.js          ← <head>, textos del formulario y resumen de /terminos/
   terminos/v2.js               ← texto de los términos, un archivo por versión (NO editar uno publicado)
   terminos/index.js            ← qué versión está vigente + hash SHA-256
 netlify/
@@ -128,8 +128,12 @@ puede usar el [Sharing Debugger de Facebook](https://developers.facebook.com/too
 ## Términos y condiciones (`/terminos/`)
 
 Una sola página pública, igual para todos los clientes, sin login. El
-cliente lee el resumen y los términos, completa nombre y apellido, DNI o
-CUIT, nombre del local y mail, marca el casillero y acepta.
+cliente completa nombre y apellido, DNI o CUIT, nombre del local y mail,
+marca "Leí y acepto los términos y condiciones" y acepta. Los términos no
+están desplegados en la página: el link del casillero abre una ventana
+(`src/components/TermsDialog.astro`) con el resumen y el texto completo.
+Ese texto ya viene en el HTML de la página, así que el hash que se guarda
+es el del texto que el cliente tenía a un toque.
 
 **Qué pasa al aceptar** (`netlify/lib/aceptacion.mjs`):
 

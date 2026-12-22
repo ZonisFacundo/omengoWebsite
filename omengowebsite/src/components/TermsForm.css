@@ -12,11 +12,6 @@
   }
 }
 
-.terms-form h2 {
-  font-size: 1.5rem;
-  margin-bottom: var(--space-3);
-}
-
 /* [hidden] tiene que ganarle a los display: flex de abajo (el formulario
    se oculta al aceptar y la confirmación arranca oculta). */
 .terms-form [hidden] {
@@ -109,6 +104,20 @@
 .terms-form__check label {
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Botón con aspecto de link, dentro de la frase del casillero. */
+.terms-form__link {
+  display: inline;
+  padding: 0;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.terms-form__link:hover {
+  color: var(--color-primary-light);
 }
 
 .terms-form__alert {

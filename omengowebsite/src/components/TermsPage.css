@@ -1,6 +1,6 @@
-/* Columna angosta: es una página para leer, no una landing. */
+/* Columna angosta: es un formulario corto, no una landing. */
 .terms-page__container {
-  max-width: 820px;
+  max-width: 680px;
 }
 
 .terms-page__header {
@@ -14,6 +14,16 @@
 
 .terms-page__brand {
   display: inline-flex;
+}
+
+.terms-page__intro h1 {
+  font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.6rem);
+}
+
+.terms-page__intro p {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
 }
 
 .terms-page__main {

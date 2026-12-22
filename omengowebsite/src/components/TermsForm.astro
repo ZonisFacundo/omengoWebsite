@@ -2,6 +2,7 @@
 // Formulario de aceptación de los términos. Manda los datos a la Netlify
 // Function /api/aceptar-terminos (netlify/functions/aceptar-terminos.mjs),
 // que es la que valida de verdad: lo de acá es solo para guiar.
+// El link "términos y condiciones" del casillero abre TermsDialog.astro.
 import './TermsForm.css'
 
 const { content, terminos } = Astro.props
@@ -14,9 +15,7 @@ const CAMPOS = [
 ]
 ---
 
-<section class="terms-form" aria-labelledby="aceptacion-titulo">
-  <h2 id="aceptacion-titulo">{content.titulo}</h2>
-
+<section class="terms-form" aria-label={content.titulo}>
   <noscript>
     <p class="terms-form__alert">Para aceptar los términos necesitás tener JavaScript activado en el navegador.</p>
   </noscript>
@@ -55,9 +54,26 @@ const CAMPOS = [
       <input id="campo-sitioWeb" name="sitioWeb" type="text" tabindex="-1" autocomplete="off" />
     </div>
 
+    {/*
+      El link no va dentro del <label>: si no, tocarlo también tildaría el
+      casillero. El nombre accesible del casillero es la frase completa
+      (aria-labelledby).
+    */}
     <div class="terms-form__check">
-      <input id="campo-acepto" name="acepto" type="checkbox" required aria-describedby="error-acepto" />
-      <label for="campo-acepto">{content.casillero}</label>
+      <input
+        id="campo-acepto"
+        name="acepto"
+        type="checkbox"
+        required
+        aria-labelledby="texto-acepto"
+        aria-describedby="error-acepto"
+      />
+      <span id="texto-acepto">
+        <label for="campo-acepto">{content.casilleroAntes}</label>{' '}
+        <button type="button" class="terms-form__link" data-open-terms aria-haspopup="dialog">
+          {content.casilleroLink}
+        </button>
+      </span>
     </div>
     <p id="error-acepto" class="terms-form__error" data-error-for="acepto"></p>
 
